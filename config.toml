@@ -1,0 +1,30 @@
+[window]
+# Logical pixels in Qt.
+width = 156
+height = 156
+always_on_top = true
+
+[animation]
+idle_fps = 2
+walk_fps = 13
+sleep_fps = 2
+blink_min_seconds = 2.0
+blink_max_seconds = 5.0
+blink_duration_ms = 90
+
+[movement]
+# Logical pixels per second.
+speed = 55.0
+update_interval_ms = 33
+acceleration_seconds = 0.65
+
+[behavior]
+idle_min_seconds = 3
+idle_max_seconds = 10
+sleep_min_seconds = 45
+sleep_max_seconds = 120
+sleep_probability = 0.2
+
+[assets]
+sprites_path = "assets/sprites"
+icon_path = "assets/icon.png"

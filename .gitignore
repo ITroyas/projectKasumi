@@ -1,0 +1,39 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+wheels/
+*.bak
+build/
+dist/
+# Local credentials and environment
+.aws/
+.env
+.env.*
+!.env.example
+
+# AI tools
+.codex/
+.agents/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+*.egg-info/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+
+AGENTS.md
+ROADMAP.md
+*.md
+!README.md

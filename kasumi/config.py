@@ -1,0 +1,111 @@
+import math
+import tomllib
+from dataclasses import dataclass, fields
+from pathlib import Path
+
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config.toml"
+
+
+class ConfigError(ValueError):
+    """The configuration cannot be read or contains invalid settings."""
+
+
+@dataclass(frozen=True)
+class Window:
+    width: int
+    height: int
+    always_on_top: bool
+
+
+@dataclass(frozen=True)
+class Animation:
+    idle_fps: int
+    walk_fps: int
+    sleep_fps: int
+    blink_min_seconds: float = 2.0
+    blink_max_seconds: float = 5.0
+    blink_duration_ms: int = 90
+
+
+@dataclass(frozen=True)
+class Movement:
+    speed: float
+    update_interval_ms: int
+    acceleration_seconds: float = 0.65
+
+
+@dataclass(frozen=True)
+class Behavior:
+    idle_min_seconds: int
+    idle_max_seconds: int
+    sleep_min_seconds: int
+    sleep_max_seconds: int
+    sleep_probability: float
+
+
+@dataclass(frozen=True)
+class Assets:
+    sprites_path: Path
+    icon_path: Path
+
+
+@dataclass(frozen=True)
+class Config:
+    window: Window
+    animation: Animation
+    movement: Movement
+    behavior: Behavior
+    assets: Assets
+
+
+def _validate(key: str, value: object, expected: type, base: Path) -> object:
+    if expected is Path:
+        if not isinstance(value, str) or not value.strip() or "\x00" in value:
+            raise ConfigError(f"{key}: expected a non-empty path")
+        return base / value
+
+    if expected is float and type(value) is int:
+        value = float(value)
+    if type(value) is not expected:
+        raise ConfigError(f"{key}: expected {expected.__name__}")
+
+    if key == "behavior.sleep_probability":
+        if not 0 <= value <= 1:
+            raise ConfigError(f"{key}: expected a probability between 0 and 1")
+    elif expected in (int, float) and (value <= 0 or not math.isfinite(value)):
+        raise ConfigError(f"{key}: expected a positive finite number")
+    return value
+
+
+def load_config(path: Path = DEFAULT_CONFIG) -> Config:
+    try:
+        with path.open("rb") as stream:
+            data = tomllib.load(stream)
+    except (OSError, ValueError) as error:
+        raise ConfigError(f"{path}: {error}") from error
+
+    sections = {}
+    for section in fields(Config):
+        name = section.name
+        table = data.get(name)
+        if not isinstance(table, dict):
+            raise ConfigError(f"Expected section [{name}]")
+        values = {}
+        for field in fields(section.type):
+            key = f"{name}.{field.name}"
+            if field.name not in table:
+                raise ConfigError(f"Missing setting: {key}")
+            values[field.name] = _validate(
+                key, table[field.name], field.type, path.parent
+            )
+        sections[name] = section.type(**values)
+
+    config = Config(**sections)
+    if config.animation.blink_min_seconds > config.animation.blink_max_seconds:
+        raise ConfigError("animation.blink_min_seconds exceeds blink_max_seconds")
+    behavior = config.behavior
+    if behavior.idle_min_seconds > behavior.idle_max_seconds:
+        raise ConfigError("behavior.idle_min_seconds exceeds idle_max_seconds")
+    if behavior.sleep_min_seconds > behavior.sleep_max_seconds:
+        raise ConfigError("behavior.sleep_min_seconds exceeds sleep_max_seconds")
+    return config
