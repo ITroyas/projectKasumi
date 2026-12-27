@@ -8,6 +8,7 @@ wheels/
 build/
 dist/
 *.spec
+!Kasumi.spec
 # Local credentials and environment
 .aws/
 .env

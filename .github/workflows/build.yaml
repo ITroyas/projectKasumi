@@ -1,0 +1,62 @@
+name: build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Linux
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7.0.1
+      
+      - name: Install python 3.14
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1
+
+      - name: Install dependencies
+        run: python -m pip install PySide6 Pyinstaller==6.22.3
+
+      - name: Build application
+        run: python -m PyInstaller --clean --noconfirm Kasumi.spec
+
+      - name: Check build files
+        run: |
+          test -x dist/Kasumi/Kasumi
+          test -f dist/Kasumi/_internal/config.toml
+          test -d dist/Kasumi/_internal/assets/sprites
+
+      - name: Smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ./dist/Kasumi/Kasumi & 
+          PID=$!
+          sleep 5
+          kill -0 "$PID"
+          kill -INT "$PID"
+          wait "$PID"
+        timeout-minutes: 1
+
+      - name: Package application
+        run: tar -czf Kasumi-linux-x86_64.tar.gz -C dist Kasumi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kasumi-linux-x86_64
+          path: Kasumi-linux-x86_64.tar.gz
+          retention-days: 7
+          if-no-files-found: error
