@@ -14,6 +14,18 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+
+excluded_libs = {
+    "libxkbcommon.so.0",
+    "libfontconfig.so.1",
+}
+
+a.binaries = [
+    entry
+    for entry in a.binaries
+    if entry[0] not in excluded_libs
+]
+
 pyz = PYZ(a.pure)
 
 exe = EXE(
