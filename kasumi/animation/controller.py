@@ -13,6 +13,8 @@ class AnimationController:
             PetState.IDLE: settings.idle_fps,
             PetState.WALK: settings.walk_fps,
             PetState.SLEEP: settings.sleep_fps,
+            PetState.GROOMING: settings.grooming_fps,
+            PetState.DRAGGING: settings.dragging_fps,
         }
         self._counts = dict(frame_counts)
         for state in self._fps:
@@ -28,44 +30,29 @@ class AnimationController:
         return max(1, round(1000 * uniform(low, high)))
 
     @property
-    def _uses_blink(self) -> bool:
-        return self._state is PetState.IDLE and self._counts[PetState.IDLE] == 4
-
-    def _idle_frame(self) -> tuple[int, int]:
-        """Return frame and deadline. Frames 1 and 2 have closed eyes."""
-        elapsed = self._elapsed_ms
-        if elapsed < self._reopen_ms:
-            return 3, self._reopen_ms
-        if elapsed < self._blink_ms:
-            return 0, self._blink_ms
-        duration = self._settings.blink_duration_ms
-        midpoint = self._blink_ms + (duration + 1) // 2
-        if elapsed < midpoint:
-            return 1, midpoint
-        return 2, self._blink_ms + duration
+    def blinking(self) -> bool:
+        return self._state is PetState.IDLE and self._elapsed_ms >= self._blink_ms
 
     @property
     def animation(self) -> PetState:
-        if self._state is PetState.DRAGGING:
-            return PetState.IDLE
         return self._state
 
     @property
     def frame_index(self) -> int:
-        if self._uses_blink:
-            return self._idle_frame()[0]
         state = self.animation
         return (self._elapsed_ms * self._fps[state] // 1000) % self._counts[state]
 
     @property
-    def next_frame_ms(self) -> int | None:
-        if self._state is PetState.DRAGGING:
-            return None
-        if self._uses_blink:
-            return self._idle_frame()[1] - self._elapsed_ms
+    def next_frame_ms(self) -> int:
         fps = self._fps[self.animation]
         remaining = 1000 - (self._elapsed_ms * fps) % 1000
-        return (remaining + fps - 1) // fps
+        delay = (remaining + fps - 1) // fps
+        if self._state is PetState.IDLE:
+            deadline = self._blink_ms
+            if self.blinking:
+                deadline += self._settings.blink_duration_ms
+            delay = min(delay, deadline - self._elapsed_ms)
+        return delay
 
     def set_state(self, state: PetState) -> None:
         if state is not self._state:
@@ -74,19 +61,14 @@ class AnimationController:
 
     def restart(self) -> None:
         self._elapsed_ms = 0
-        if self._uses_blink:
+        if self._state is PetState.IDLE:
             self._blink_ms = self._open_duration()
-            self._reopen_ms = 0
 
     def advance(self, elapsed_ms: int) -> None:
         if elapsed_ms < 0:
             raise ValueError("Elapsed time must be non-negative")
-        if self._state is not PetState.DRAGGING:
-            self._elapsed_ms += elapsed_ms
-        if self._uses_blink:
+        self._elapsed_ms += elapsed_ms
+        if self._state is PetState.IDLE:
             duration = self._settings.blink_duration_ms
             while self._elapsed_ms >= self._blink_ms + duration:
-                self._elapsed_ms -= self._blink_ms + duration
-                self._blink_ms = self._open_duration()
-                hold = max(1, round(1000 / self._settings.idle_fps))
-                self._reopen_ms = min(hold, self._blink_ms)
+                self._blink_ms += duration + self._open_duration()

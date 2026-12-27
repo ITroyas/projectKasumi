@@ -7,6 +7,7 @@ from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication
 
 from kasumi.animation.sprites import SpriteCache
+from kasumi.app import Kasumi
 from kasumi.config import load_config
 from kasumi.core.movement import Bounds
 from kasumi.core.states import PetState
@@ -75,19 +76,46 @@ class PetWindowTests(unittest.TestCase):
         QTest.mouseRelease(self.window, Qt.LeftButton, pos=end)
         self.assertEqual(self.clicks.count(), 1)
         self.assertEqual(self.moves.count(), 0)
+        self.assertEqual(self.starts.count(), 0)
 
-    def test_drag_preserves_cursor_offset_without_click(self):
+    def test_drag_anchors_withers_without_click(self):
+        cursor = self.window.pos() + self.center + QPoint(30, 20)
+        anchor = QPoint(
+            round(self.window.width() * 58 / 128),
+            round(self.window.height() * 20 / 128),
+        )
         QTest.mousePress(self.window, Qt.LeftButton, pos=self.center)
         QTest.mouseMove(self.window, self.center + QPoint(30, 20))
         self.assertEqual(self.starts.count(), 1)
-        position, bounds = self.moves.at(0)
-        self.assertEqual(position, (80, 70))
+        position, bounds, left = self.moves.at(0)
+        self.assertFalse(left)
+        self.assertEqual(QPoint(*position) + anchor, cursor)
         self.assertEqual(bounds, self.window.bounds_for(position))
         self.window.display(position, self.frame)
-        QTest.mouseRelease(self.window, Qt.LeftButton, pos=self.center)
+        QTest.mouseRelease(self.window, Qt.LeftButton, pos=anchor)
         self.assertEqual(self.moves.at(self.moves.count() - 1)[0], position)
         self.assertEqual(self.ends.count(), 1)
         self.assertEqual(self.clicks.count(), 0)
+
+    def test_drag_left_facing_pet_and_release(self):
+        kasumi = Kasumi(self.config)
+        self.addCleanup(kasumi.shutdown)
+        kasumi.start()
+        window = kasumi.window
+        cursor = window.pos() + self.center - QPoint(30, 0)
+        QTest.mousePress(window, Qt.LeftButton, pos=self.center)
+        QTest.mouseMove(window, self.center - QPoint(30, 0))
+        self.assertIs(kasumi.pet.state, PetState.DRAGGING)
+        anchor = QPoint(
+            round(window.width() * 70 / 128), round(window.height() * 20 / 128)
+        )
+        self.assertEqual(window.pos() + anchor, cursor)
+        self.assertTrue(kasumi.timer.isActive())
+        self.assertEqual(kasumi.sprites.frame_counts[PetState.DRAGGING], 6)
+        QTest.mouseRelease(window, Qt.LeftButton, pos=anchor)
+        self.assertIs(kasumi.pet.state, PetState.IDLE)
+        self.assertIs(kasumi.animation.animation, PetState.IDLE)
+        self.assertEqual(kasumi.animation.frame_index, 0)
 
     def test_hide_ends_drag(self):
         QTest.mousePress(self.window, Qt.LeftButton, pos=self.center)
@@ -103,6 +131,34 @@ class PetWindowTests(unittest.TestCase):
             size = self.config.window
             self.assertEqual(area, Bounds(-1600, 0, -size.width, 900 - size.height))
             self.assertEqual(self.window.bounds_for((100, 40)).left, 0)
+
+    def test_drag_turns_after_five_pixels_and_keeps_animation_phase(self):
+        kasumi = Kasumi(self.config)
+        self.addCleanup(kasumi.shutdown)
+        kasumi.start()
+        window = kasumi.window
+        cursor = window.mapToGlobal(self.center)
+        QTest.mousePress(window, Qt.LeftButton, pos=self.center)
+        QTest.mouseMove(window, self.center + QPoint(30, 0))
+        kasumi.animation.advance(340)
+        for dx, dy, left in [
+            (29, 0, False),
+            (26, 0, False),
+            (25, 0, True),
+            (25, 30, True),
+            (29, 30, True),
+            (30, 30, False),
+        ]:
+            point = cursor + QPoint(dx, dy)
+            QTest.mouseMove(window, window.mapFromGlobal(point))
+            self.assertEqual(kasumi.pet.facing_left, left)
+            self.assertEqual(kasumi.animation.frame_index, 2)
+            expected = kasumi.sprites.frame(PetState.DRAGGING, 2, left)
+            self.assertEqual(window.pixmap().toImage(), expected.toImage())
+            anchor_x = round(window.width() * (70 if left else 58) / 128)
+            self.assertEqual(window.x() + anchor_x, point.x())
+        QTest.mouseRelease(window, Qt.LeftButton, pos=window.mapFromGlobal(point))
+        self.assertIs(kasumi.pet.state, PetState.IDLE)
 
 
 class MockScreen:

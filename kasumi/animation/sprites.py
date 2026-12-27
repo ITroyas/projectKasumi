@@ -30,10 +30,19 @@ class SpriteCache:
         self._frames: dict[PetState, list[tuple[QPixmap, QPixmap]]] = {}
         mirror = QTransform().scale(-1, 1)
         self._size = None
-        for state in (PetState.IDLE, PetState.SLEEP):
+        for state in (
+            PetState.IDLE,
+            PetState.SLEEP,
+            PetState.DRAGGING,
+            PetState.GROOMING,
+        ):
             frames = self._load(root / state.name.lower())
             self._frames[state] = [(p, p.transformed(mirror)) for p in frames]
 
+        blink = self._load(root / "idle_blink")
+        if len(blink) != len(self._frames[PetState.IDLE]):
+            raise SpriteError("idle_blink and idle must have matching frame counts")
+        self._blink = [(p, p.transformed(mirror)) for p in blink]
         self._walk = {}
         for direction in Direction:
             directory = root / "walk_directions" / direction.value
@@ -67,10 +76,15 @@ class SpriteCache:
         index: int,
         facing_left: bool,
         direction: Direction | None = None,
+        *,
+        blinking: bool = False,
     ) -> QPixmap:
         if animation is PetState.WALK:
             if direction is None:
                 direction = Direction.WEST if facing_left else Direction.EAST
             return self._walk[direction][index]
-        right, left = self._frames[animation][index]
+        frames = self._frames[animation]
+        if blinking and animation is PetState.IDLE:
+            frames = self._blink
+        right, left = frames[index]
         return left if facing_left else right

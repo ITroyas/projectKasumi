@@ -8,10 +8,17 @@ from kasumi.core.states import PetState
 
 class BehaviorController:
     def __init__(
-        self, config: Config, position: Point, bounds: Bounds, rng: Random | None = None
+        self,
+        config: Config,
+        position: Point,
+        bounds: Bounds,
+        rng: Random | None = None,
+        *,
+        grooming_frames: int,
     ):
         self._settings = config.behavior
         self._movement = config.movement
+        self._grooming_seconds = grooming_frames / config.animation.grooming_fps
         self._rng = rng if rng is not None else Random()
         self.bounds = bounds
         self.position = bounds.clamp(position)
@@ -27,11 +34,21 @@ class BehaviorController:
         )
 
     def _choose_action(self) -> None:
-        if self._rng.random() < self._settings.sleep_probability:
+        choice = self._rng.random()
+        sleep = self._settings.sleep_probability
+        if choice < sleep:
             self.state = PetState.SLEEP
             self.remaining = self._rng.uniform(
                 self._settings.sleep_min_seconds, self._settings.sleep_max_seconds
             )
+            return
+
+        if choice < sleep + self._settings.grooming_probability:
+            cycles = self._rng.randint(
+                self._settings.grooming_min_cycles, self._settings.grooming_max_cycles
+            )
+            self.state = PetState.GROOMING
+            self.remaining = cycles * self._grooming_seconds
             return
 
         target = self.bounds.random_target(self._rng)
@@ -67,8 +84,9 @@ class BehaviorController:
             return
 
         self.remaining = max(0.0, self.remaining - elapsed_seconds)
-        if self.remaining == 0:
-            if self.state is PetState.SLEEP:
+        if self.remaining < 1e-9:
+            self.remaining = 0.0
+            if self.state in (PetState.SLEEP, PetState.GROOMING):
                 self._idle()
             else:
                 self._choose_action()

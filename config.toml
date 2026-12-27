@@ -5,9 +5,11 @@ height = 156
 always_on_top = true
 
 [animation]
-idle_fps = 2
+idle_fps = 3
 walk_fps = 13
 sleep_fps = 2
+grooming_fps = 6
+dragging_fps = 6
 blink_min_seconds = 2.0
 blink_max_seconds = 5.0
 blink_duration_ms = 90
@@ -24,6 +26,9 @@ idle_max_seconds = 10
 sleep_min_seconds = 45
 sleep_max_seconds = 120
 sleep_probability = 0.2
+grooming_probability = 0.25
+grooming_min_cycles = 2
+grooming_max_cycles = 3
 
 [assets]
 sprites_path = "assets/sprites"

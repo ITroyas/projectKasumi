@@ -21,7 +21,7 @@ class BehaviorTests(unittest.TestCase):
         self.rng.random.return_value = 0.5
         self.rng.randint.side_effect = [20, 50]
         self.pet = BehaviorController(
-            self.config, (50, 50), Bounds(0, 0, 100, 100), self.rng
+            self.config, (50, 50), Bounds(0, 0, 100, 100), self.rng, grooming_frames=12
         )
 
     def test_idle_then_walk_until_arrival(self):
@@ -60,6 +60,32 @@ class BehaviorTests(unittest.TestCase):
         self.pet.update(half_time / 2)
         self.assertEqual(self.pet.position, (46, 50))
         self.assertIs(self.pet.state, PetState.IDLE)
+
+    def test_grooming_finishes_after_selected_cycles(self):
+        self.rng.random.return_value = 0.3
+        self.rng.randint.side_effect = [2, 3]
+        for cycles in (2, 3):
+            self.pet.update(3)
+            self.rng.randint.assert_called_with(2, 3)
+            self.assertIs(self.pet.state, PetState.GROOMING)
+            self.assertEqual(self.pet.remaining, cycles * 2)
+            self.pet.update(cycles * 2 - 0.01)
+            self.assertIs(self.pet.state, PetState.GROOMING)
+            self.pet.update(0.01)
+            self.assertIs(self.pet.state, PetState.IDLE)
+            self.assertEqual(self.pet.position, (50, 50))
+
+    def test_drag_interrupts_grooming(self):
+        self.rng.random.return_value = 0.3
+        self.rng.randint.side_effect = [3]
+        self.pet.update(3)
+        self.assertIs(self.pet.state, PetState.GROOMING)
+        self.pet.start_drag()
+        self.pet.update(10)
+        self.assertIs(self.pet.state, PetState.DRAGGING)
+        self.pet.end_drag()
+        self.assertIs(self.pet.state, PetState.IDLE)
+        self.assertEqual(self.pet.remaining, 3)
 
     def test_sleep_then_wake(self):
         self.rng.random.return_value = 0.1

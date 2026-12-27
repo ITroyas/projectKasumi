@@ -61,6 +61,17 @@ class ConfigTests(unittest.TestCase):
                 data[section][key] = value
                 self.assert_invalid(data, f"{section}.{key}")
 
+    def test_grooming_limits(self):
+        data = tomllib.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+        data["animation"]["grooming_fps"] = 0
+        self.assert_invalid(data, "animation.grooming_fps")
+        data["animation"]["grooming_fps"] = 6
+        data["behavior"].update(sleep_probability=0.6, grooming_probability=0.5)
+        self.assert_invalid(data, "grooming_probability")
+        data["behavior"].update(grooming_probability=0.2, grooming_min_cycles=4)
+        data["behavior"]["grooming_max_cycles"] = 3
+        self.assert_invalid(data, "grooming_min_cycles")
+
     def test_missing_section_and_key(self):
         data = tomllib.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
         del data["animation"]["idle_fps"]

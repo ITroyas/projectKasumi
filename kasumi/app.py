@@ -37,7 +37,12 @@ class Kasumi:
         origin = screen.availableGeometry().center() - self.window.rect().center()
         position = (origin.x(), origin.y())
         bounds = self.window.bounds_for(position)
-        self.pet = BehaviorController(config, position, bounds)
+        self.pet = BehaviorController(
+            config,
+            position,
+            bounds,
+            grooming_frames=self.sprites.frame_counts[PetState.GROOMING],
+        )
         self._walk_fraction_ms = 0.0
 
         self.clock = QElapsedTimer()
@@ -46,7 +51,7 @@ class Kasumi:
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self.tick)
         self.window.clicked.connect(self.click)
-        self.window.drag_started.connect(self.pet.start_drag)
+        self.window.drag_started.connect(self.start_drag)
         self.window.dragged.connect(self.drag)
         self.window.drag_finished.connect(self.release)
         self.tray: PetTray | None = None
@@ -95,15 +100,14 @@ class Kasumi:
             self.animation.frame_index,
             self.pet.facing_left,
             self.pet.direction,
+            blinking=self.animation.blinking,
         )
         self.window.display(self.pet.position, frame)
         frame_ms = self.animation.next_frame_ms
-        if frame_ms is None:
-            self.timer.stop()
-            return
-
         if state is PetState.WALK:
             interval = self.config.movement.update_interval_ms
+        elif state is PetState.DRAGGING:
+            interval = frame_ms
         else:
             interval = min(frame_ms, ceil(self.pet.remaining * 1000))
         self.timer.start(max(1, interval - self.clock.elapsed()))
@@ -133,8 +137,20 @@ class Kasumi:
         self.clock.restart()
         self.render()
 
-    def drag(self, position: Point, bounds: Bounds) -> None:
+    def start_drag(self) -> None:
+        self.pet.start_drag()
+        self.window.set_drag_anchor(self.pet.facing_left)
+        self.clock.restart()
+
+    def drag(self, position: Point, bounds: Bounds, facing_left: bool) -> None:
+        self.pet.facing_left = facing_left
         self.pet.drag_to(position, bounds)
+        if self.animation.animation is PetState.DRAGGING:
+            frame = self.sprites.frame(
+                PetState.DRAGGING, self.animation.frame_index, facing_left
+            )
+            self.window.display(self.pet.position, frame)
+            return
         self.render()
 
     def release(self) -> None:

@@ -61,7 +61,8 @@ def _skip_taskbar(window_id: int) -> None:
 class PetWindow(QLabel):
     clicked = Signal()
     drag_started = Signal()
-    dragged = Signal(object, object)
+    dragged = Signal(object, object, bool)
+    TURN_DISTANCE = 5
     drag_finished = Signal()
 
     def __init__(self, settings: Window):
@@ -74,7 +75,7 @@ class PetWindow(QLabel):
         self.setFixedSize(settings.width, settings.height)
         self.setScaledContents(True)
         self._press: QPoint | None = None
-        self._offset = QPoint()
+        self.set_drag_anchor(False)
         self._dragging = False
         self._frame_key = None
 
@@ -110,8 +111,16 @@ class PetWindow(QLabel):
             event.ignore()
             return
         self._press = event.globalPosition().toPoint()
-        self._offset = self._press - self.pos()
+        self._extreme_x = self._press.x()
         event.accept()
+
+    def set_drag_anchor(self, facing_left: bool) -> None:
+        self._facing_left = facing_left
+        # Withers on the original 128 × 128 dragging frames.
+        x = 70 if facing_left else 58
+        self._offset = QPoint(
+            round(self.width() * x / 128), round(self.height() * 20 / 128)
+        )
 
     def _drag_to(self, cursor: QPoint) -> None:
         if self._press is None:
@@ -122,10 +131,18 @@ class PetWindow(QLabel):
                 return
             self._dragging = True
             self.drag_started.emit()
+        # Measure reversals from the furthest point in the current direction.
+        dx = cursor.x() - self._extreme_x
+        reverse = dx if self._facing_left else -dx
+        if reverse >= self.TURN_DISTANCE:
+            self.set_drag_anchor(not self._facing_left)
+            self._extreme_x = cursor.x()
+        elif reverse < 0:
+            self._extreme_x = cursor.x()
         point = cursor - self._offset
         position = (point.x(), point.y())
         bounds = self.bounds_for(position)
-        self.dragged.emit(bounds.clamp(position), bounds)
+        self.dragged.emit(bounds.clamp(position), bounds, self._facing_left)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if event.buttons() & Qt.MouseButton.LeftButton:

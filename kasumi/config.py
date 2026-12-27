@@ -25,6 +25,8 @@ class Animation:
     blink_min_seconds: float = 2.0
     blink_max_seconds: float = 5.0
     blink_duration_ms: int = 90
+    dragging_fps: int = 6
+    grooming_fps: int = 6
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,9 @@ class Behavior:
     sleep_min_seconds: int
     sleep_max_seconds: int
     sleep_probability: float
+    grooming_probability: float = 0.25
+    grooming_min_cycles: int = 2
+    grooming_max_cycles: int = 3
 
 
 @dataclass(frozen=True)
@@ -69,7 +74,7 @@ def _validate(key: str, value: object, expected: type, base: Path) -> object:
     if type(value) is not expected:
         raise ConfigError(f"{key}: expected {expected.__name__}")
 
-    if key == "behavior.sleep_probability":
+    if key in ("behavior.sleep_probability", "behavior.grooming_probability"):
         if not 0 <= value <= 1:
             raise ConfigError(f"{key}: expected a probability between 0 and 1")
     elif expected in (int, float) and (value <= 0 or not math.isfinite(value)):
@@ -104,6 +109,10 @@ def load_config(path: Path = DEFAULT_CONFIG) -> Config:
     if config.animation.blink_min_seconds > config.animation.blink_max_seconds:
         raise ConfigError("animation.blink_min_seconds exceeds blink_max_seconds")
     behavior = config.behavior
+    if behavior.sleep_probability + behavior.grooming_probability > 1:
+        raise ConfigError("Sum of sleep_probability and grooming_probability exceeds 1")
+    if behavior.grooming_min_cycles > behavior.grooming_max_cycles:
+        raise ConfigError("behavior.grooming_min_cycles exceeds grooming_max_cycles")
     if behavior.idle_min_seconds > behavior.idle_max_seconds:
         raise ConfigError("behavior.idle_min_seconds exceeds idle_max_seconds")
     if behavior.sleep_min_seconds > behavior.sleep_max_seconds:
