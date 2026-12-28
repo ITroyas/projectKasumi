@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -56,9 +57,25 @@ coll = COLLECT(
 if is_macos:
     with (Path(SPECPATH) / "pyproject.toml").open("rb") as stream:
         version = tomllib.load(stream)["project"]["version"]
+
+    source = Path(SPECPATH) / "assets/sprites/idle/00.png"
+    iconset = Path(workpath) / "Kasumi.iconset"
+    iconset.mkdir(exist_ok=True)
+    for size in (16, 32, 128, 256, 512):
+        for scale, suffix in ((1, ""), (2, "@2x")):
+            pixels = str(size * scale)
+            output = iconset / f"icon_{size}x{size}{suffix}.png"
+            subprocess.run(
+                ["sips", "-z", pixels, pixels, source, "--out", output],
+                check=True,
+            )
+    icon = Path(workpath) / "Kasumi.icns"
+    subprocess.run(["iconutil", "-c", "icns", iconset, "-o", icon], check=True)
+
     app = BUNDLE(
         coll,
         name="Kasumi.app",
+        icon=str(icon),
         bundle_identifier="com.itroyas.kasumi",
         version=version,
         info_plist={"LSUIElement": True, "CFBundleVersion": version},

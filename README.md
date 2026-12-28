@@ -6,17 +6,42 @@
 [![CI](https://github.com/ITroyas/projectKasumi/actions/workflows/ci.yaml/badge.svg)](https://github.com/ITroyas/projectKasumi/actions/workflows/ci.yaml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![Linux x86_64](https://img.shields.io/badge/Linux-x86__64-444444)
+![macOS Apple Silicon](https://img.shields.io/badge/macOS-Apple%20Silicon-222222)
 
-I built Kasumi to keep a little bit of my real cat's company while I work.
+I built Kasumi so a little version of my cat could keep me company while I work.
 She wanders across the desktop, washes her paws, and occasionally curls up
 for a nap. Drag her by the scruff to settle her on another monitor.
 
-**[Download for Linux x86_64](https://github.com/ITroyas/projectKasumi/releases/latest/download/Kasumi-linux-x86_64.tar.gz)** · [All releases](https://github.com/ITroyas/projectKasumi/releases) · [Run from source](#development)
+## Download
+
+Both downloads include Python and PySide6.
+
+| Platform | Latest release | Setup |
+| --- | --- | --- |
+| Linux x86_64 | [Kasumi-linux-x86_64.tar.gz](https://github.com/ITroyas/projectKasumi/releases/latest/download/Kasumi-linux-x86_64.tar.gz) | [Linux instructions](#linux) |
+| macOS on Apple Silicon (M1 or newer) | [Kasumi-macos-arm64.zip](https://github.com/ITroyas/projectKasumi/releases/latest/download/Kasumi-macos-arm64.zip) | [Mac instructions](#macos) |
+
+[All releases](https://github.com/ITroyas/projectKasumi/releases) · [Run from source](#development)
 
 ## Install and run
 
-The Linux archive includes Python and PySide6. Use a graphical session with
-X11 or XWayland. The system needs EGL, libxkbcommon, and Fontconfig.
+### macOS
+
+1. Double-click `Kasumi-macos-arm64.zip` in Finder to extract it.
+2. Drag `Kasumi.app` into **Applications** and open it.
+3. Look for the cat icon in the menu bar near the clock. Use it to hide,
+   show, or quit Kasumi. The app runs without a Dock icon.
+
+**First launch on macOS.** The current build lacks Apple Developer ID signing
+and notarization. If macOS says it cannot verify the developer, confirm that
+you downloaded the app from this project's release page. If you trust the
+download, go to **System Settings → Privacy & Security**, find Kasumi under
+**Security**, and choose **Open Anyway**.
+
+### Linux
+
+Use a graphical session with X11 or XWayland. The system needs EGL,
+libxkbcommon, and Fontconfig.
 On Ubuntu the corresponding packages are `libegl1`, `libxkbcommon0`, and
 `libfontconfig1`.
 
@@ -43,21 +68,26 @@ transparent, frameless window stays above other windows by default.
 
 ## Controls
 
+Open the cat icon in the Linux system tray or the macOS menu bar.
+The menu labels are in Russian.
+
 | Action | What happens |
 | --- | --- |
 | Left-click | Stop a walk, wake Kasumi, or return her to the start of her idle animation. |
 | Hold the left mouse button and drag | Pick her up. Release to let her sit. Drag her to another monitor to change where she walks. |
-| Tray → Скрыть Касуми | Hide Kasumi and pause updates. |
-| Tray → Показать Касуми | Resume at the same position. |
-| Tray → Выход | Quit the application. |
+| Скрыть Касуми | Hide Kasumi and pause updates. |
+| Показать Касуми | Resume at the same position. |
+| Выход | Quit the application. |
 
-If your desktop has no system tray, keep the terminal open and press
+On Linux desktops without a system tray, keep the terminal open and press
 `Ctrl+C` after the window appears. An interrupt during startup can be missed.
 
 ## Configuration
 
-For the Linux download, edit `Kasumi/_internal/config.toml`. When running
-from source, edit [config.toml](config.toml) in the project root.
+On Linux, edit `Kasumi/_internal/config.toml`. For a custom configuration
+on macOS, edit [config.toml](config.toml) in the project root and
+[run from source](#development) or rebuild the app. The Mac download
+bundles the configuration inside `Kasumi.app`.
 Restart Kasumi to apply changes. Back up your settings before replacing a build.
 
 | Section | Current settings |
@@ -94,9 +124,13 @@ must also have equal lengths. Their folder names are `east`, `southeast`,
 
 ## Platform support
 
-The Linux x86_64 build was tested on Arch Linux with KDE Plasma and XWayland.
-The Ubuntu 24.04 build workflow runs a startup check using Qt's offscreen
-plugin. Standalone X11, Windows, and macOS desktop sessions remain unverified.
+| Environment | Verification |
+| --- | --- |
+| macOS on Apple Silicon | ARM64 executable verified during the build. First launch confirmed on an Apple Silicon Mac. |
+| Arch Linux with KDE Plasma and XWayland | Desktop movement, dragging, and tray controls tested. |
+| Ubuntu 24.04 | Automated tests and an offscreen startup check of the packaged application. |
+| Standalone X11 | Desktop testing pending. |
+| Windows and Intel Macs | No prebuilt packages available. |
 
 **If Kasumi animates in place**, the Wayland compositor may be controlling
 window placement. Kasumi prefers XWayland when available and respects an
@@ -130,16 +164,29 @@ python -B -m ruff format --check --no-cache kasumi tests
 Check window placement, dragging between displays, and tray behavior in a
 graphical session as well.
 
-### Build for Linux
+### Build a desktop package
+
+Run PyInstaller on the target platform. For macOS, use an Apple Silicon
+Mac with an ARM64 Python environment.
 
 ```sh
 python -m pip install --no-index --find-links=./wheels "pyinstaller==6.22.3"
 python -m PyInstaller Kasumi.spec
-./dist/Kasumi/Kasumi
 ```
 
-[Kasumi.spec](Kasumi.spec) bundles the assets and configuration. It uses
-the host's libxkbcommon and Fontconfig libraries for compatibility with Arch Linux.
+[Kasumi.spec](Kasumi.spec) bundles the assets and configuration for both platforms.
+
+**Linux** — Run `./dist/Kasumi/Kasumi`. The build uses the host's
+libxkbcommon and Fontconfig libraries for compatibility with Arch Linux.
+
+**macOS** — Verify the architecture, launch the app, then package the
+bundle with its directory structure and symbolic links intact.
+
+```sh
+lipo dist/Kasumi.app/Contents/MacOS/Kasumi -verify_arch arm64
+open dist/Kasumi.app
+ditto -c -k --sequesterRsrc --keepParent dist/Kasumi.app Kasumi-macos-arm64.zip
+```
 
 ### Project structure
 
@@ -156,5 +203,5 @@ the host's libxkbcommon and Fontconfig libraries for compatibility with Arch Lin
 ## Roadmap
 
 The next compatibility checks cover mixed-DPI displays, standalone X11,
-Windows, and macOS. Future interaction ideas include watching the pointer
+and Windows. Future interaction ideas include watching the pointer
 and occasionally chasing it.
