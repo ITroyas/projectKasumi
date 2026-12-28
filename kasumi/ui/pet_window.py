@@ -72,6 +72,8 @@ class PetWindow(QLabel):
         super().__init__(None, flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        if sys.platform == "darwin":
+            self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setFixedSize(settings.width, settings.height)
         self.setScaledContents(True)
         self._press: QPoint | None = None

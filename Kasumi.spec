@@ -1,5 +1,10 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import sys
+import tomllib
+from pathlib import Path
+
+is_macos = sys.platform == "darwin"
 
 a = Analysis(
     ['kasumi/__main__.py'],
@@ -15,16 +20,9 @@ a = Analysis(
     optimize=0,
 )
 
-excluded_libs = {
-    "libxkbcommon.so.0",
-    "libfontconfig.so.1",
-}
-
-a.binaries = [
-    entry
-    for entry in a.binaries
-    if entry[0] not in excluded_libs
-]
+if sys.platform.startswith("linux"):
+    excluded_libs = {"libxkbcommon.so.0", "libfontconfig.so.1"}
+    a.binaries = [entry for entry in a.binaries if entry[0] not in excluded_libs]
 
 pyz = PYZ(a.pure)
 
@@ -38,10 +36,10 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=True,
+    console=not is_macos,
     disable_windowed_traceback=False,
     argv_emulation=False,
-    target_arch=None,
+    target_arch="arm64" if is_macos else None,
     codesign_identity=None,
     entitlements_file=None,
 )
@@ -54,3 +52,14 @@ coll = COLLECT(
     upx_exclude=[],
     name='Kasumi',
 )
+
+if is_macos:
+    with (Path(SPECPATH) / "pyproject.toml").open("rb") as stream:
+        version = tomllib.load(stream)["project"]["version"]
+    app = BUNDLE(
+        coll,
+        name="Kasumi.app",
+        bundle_identifier="com.itroyas.kasumi",
+        version=version,
+        info_plist={"LSUIElement": True, "CFBundleVersion": version},
+    )
