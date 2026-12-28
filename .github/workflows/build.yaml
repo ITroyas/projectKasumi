@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7.0.1
-      
+
       - name: Install python 3.14
         uses: actions/setup-python@v7.1.0
         with:
@@ -42,7 +42,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          ./dist/Kasumi/Kasumi & 
+          ./dist/Kasumi/Kasumi &
           PID=$!
           sleep 5
           kill -0 "$PID"
@@ -67,7 +67,7 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7.0.1
-      
+
       - name: Install python 3.14
         uses: actions/setup-python@v7.1.0
         with:
@@ -88,8 +88,8 @@ jobs:
           test -x dist/Kasumi.app/Contents/MacOS/Kasumi
           test -f dist/Kasumi.app/Contents/Info.plist
           file dist/Kasumi.app/Contents/MacOS/Kasumi
-          lipo -verify_arch arm64 dist/Kasumi.app/Contents/MacOS/Kasumi
-        
+          lipo dist/Kasumi.app/Contents/MacOS/Kasumi -verify_arch arm64
+
       - name: Package macOS application
         run: ditto -c -k --sequesterRsrc --keepParent dist/Kasumi.app Kasumi-macos-arm64.zip
 
