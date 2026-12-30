@@ -13,7 +13,7 @@ class ConfigTests(unittest.TestCase):
         with DEFAULT_CONFIG.open("rb") as stream:
             data = tomllib.load(stream)
         self.assertEqual(config.window.width, data["window"]["width"])
-        self.assertEqual(config.animation.walk_fps, data["animation"]["walk_fps"])
+        self.assertEqual(config.animation.stride_px, data["animation"]["stride_px"])
         self.assertEqual(config.movement.speed, data["movement"]["speed"])
         self.assertEqual(
             config.behavior.sleep_probability, data["behavior"]["sleep_probability"]
@@ -47,7 +47,9 @@ class ConfigTests(unittest.TestCase):
         cases = [
             ("window", "width", True),
             ("window", "always_on_top", 1),
-            ("animation", "walk_fps", 0),
+            ("animation", "stride_px", 0),
+            ("animation", "diagonal_stride_px", -1),
+            ("hunting", "start_delay_seconds", -1),
             ("movement", "speed", float("inf")),
             ("movement", "update_interval_ms", -1),
             ("behavior", "sleep_probability", float("nan")),

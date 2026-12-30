@@ -119,9 +119,9 @@ class PetWindow(QLabel):
     def set_drag_anchor(self, facing_left: bool) -> None:
         self._facing_left = facing_left
         # Withers on the original 128 × 128 dragging frames.
-        x = 70 if facing_left else 58
+        x = 73 if facing_left else 55
         self._offset = QPoint(
-            round(self.width() * x / 128), round(self.height() * 20 / 128)
+            round(self.width() * x / 128), round(self.height() * 24 / 128)
         )
 
     def _drag_to(self, cursor: QPoint) -> None:

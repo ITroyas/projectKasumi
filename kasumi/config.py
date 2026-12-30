@@ -20,13 +20,23 @@ class Window:
 @dataclass(frozen=True)
 class Animation:
     idle_fps: int
-    walk_fps: int
+    stride_px: float
     sleep_fps: int
-    blink_min_seconds: float = 2.0
-    blink_max_seconds: float = 5.0
-    blink_duration_ms: int = 90
-    dragging_fps: int = 6
-    grooming_fps: int = 6
+    side_stride_px: float = 0
+    north_stride_px: float = 60
+    diagonal_stride_px: float = 44
+    dragging_fps: int = 8
+    grooming_fps: int = 8
+    hunting_fps: int = 7
+
+
+@dataclass(frozen=True)
+class Hunting:
+    radius: float
+    min_distance: float
+    probability: float
+    cooldown_seconds: float
+    start_delay_seconds: float = 1.5
 
 
 @dataclass(frozen=True)
@@ -44,8 +54,8 @@ class Behavior:
     sleep_max_seconds: int
     sleep_probability: float
     grooming_probability: float = 0.25
-    grooming_min_cycles: int = 2
-    grooming_max_cycles: int = 3
+    grooming_min_cycles: int = 1
+    grooming_max_cycles: int = 1
 
 
 @dataclass(frozen=True)
@@ -58,6 +68,7 @@ class Assets:
 class Config:
     window: Window
     animation: Animation
+    hunting: Hunting
     movement: Movement
     behavior: Behavior
     assets: Assets
@@ -74,7 +85,7 @@ def _validate(key: str, value: object, expected: type, base: Path) -> object:
     if type(value) is not expected:
         raise ConfigError(f"{key}: expected {expected.__name__}")
 
-    if key in ("behavior.sleep_probability", "behavior.grooming_probability"):
+    if key.endswith("_probability") or key == "hunting.probability":
         if not 0 <= value <= 1:
             raise ConfigError(f"{key}: expected a probability between 0 and 1")
     elif expected in (int, float) and (value <= 0 or not math.isfinite(value)):
@@ -98,6 +109,15 @@ def load_config(path: Path = DEFAULT_CONFIG) -> Config:
         values = {}
         for field in fields(section.type):
             key = f"{name}.{field.name}"
+            if key == "hunting.start_delay_seconds" and field.name not in table:
+                continue
+            if (
+                name == "animation"
+                and field.name.endswith("_stride_px")
+                and field.name not in table
+            ):
+                values[field.name] = values["stride_px"]
+                continue
             if field.name not in table:
                 raise ConfigError(f"Missing setting: {key}")
             values[field.name] = _validate(
@@ -106,8 +126,8 @@ def load_config(path: Path = DEFAULT_CONFIG) -> Config:
         sections[name] = section.type(**values)
 
     config = Config(**sections)
-    if config.animation.blink_min_seconds > config.animation.blink_max_seconds:
-        raise ConfigError("animation.blink_min_seconds exceeds blink_max_seconds")
+    if config.hunting.min_distance >= config.hunting.radius:
+        raise ConfigError("hunting.min_distance must be smaller than hunting.radius")
     behavior = config.behavior
     if behavior.sleep_probability + behavior.grooming_probability > 1:
         raise ConfigError("Sum of sleep_probability and grooming_probability exceeds 1")

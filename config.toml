@@ -5,18 +5,28 @@ height = 156
 always_on_top = true
 
 [animation]
-idle_fps = 3
-walk_fps = 13
+idle_fps = 5
+# Distance per full walking cycle at 128 px sprite width.
+stride_px = 40
+side_stride_px = 40
+north_stride_px = 42
+diagonal_stride_px = 42
 sleep_fps = 2
-grooming_fps = 6
+grooming_fps = 7
 dragging_fps = 6
-blink_min_seconds = 2.0
-blink_max_seconds = 5.0
-blink_duration_ms = 90
+hunting_fps = 6
+
+[hunting]
+start_delay_seconds = 1.5
+radius = 1000
+min_distance = 150
+probability = 1.0
+cooldown_seconds = 5
 
 [movement]
 # Logical pixels per second.
-speed = 55.0
+start_delay_seconds = 1.5
+speed = 60.0
 update_interval_ms = 33
 acceleration_seconds = 0.65
 
@@ -27,8 +37,8 @@ sleep_min_seconds = 45
 sleep_max_seconds = 120
 sleep_probability = 0.2
 grooming_probability = 0.25
-grooming_min_cycles = 2
-grooming_max_cycles = 3
+grooming_min_cycles = 1
+grooming_max_cycles = 1
 
 [assets]
 sprites_path = "assets/sprites"

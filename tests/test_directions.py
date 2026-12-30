@@ -2,7 +2,7 @@ import math
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPixmap, QTransform
 from PySide6.QtWidgets import QApplication
 
 from kasumi.app import Kasumi
@@ -34,14 +34,14 @@ class WalkSpriteTests(unittest.TestCase):
             ["kasumi", "-platform", "offscreen"]
         )
 
-    def test_render_each_direction_from_its_own_files(self):
+    def test_render_each_direction(self):
         config = load_config()
         kasumi = Kasumi(config)
         self.addCleanup(kasumi.shutdown)
         kasumi.start()
         root = config.assets.sprites_path / "walk_directions"
         count = kasumi.sprites.frame_counts[PetState.WALK]
-        fps = config.animation.walk_fps
+        self.assertEqual(count, 8)
         x, y = kasumi.pet.position
         for i, name in enumerate(NAMES):
             angle = math.radians(i * 45)
@@ -50,15 +50,29 @@ class WalkSpriteTests(unittest.TestCase):
                 with patch.object(kasumi.pet._rng, "random", return_value=1.0):
                     kasumi.pet.update(kasumi.pet.remaining)
             self.assertEqual(kasumi.pet.direction, name)
+            direction = kasumi.pet.direction
+            stride = config.animation.stride_px
+            if name in ("east", "west"):
+                stride = config.animation.side_stride_px
+            if name == "north":
+                stride = config.animation.north_stride_px
+            if i % 2:
+                stride = config.animation.diagonal_stride_px
+            step = stride * config.window.width / 128 / count
             kasumi.render()
-            elapsed = 0
             for index in range(count):
                 with self.subTest(direction=name, index=index):
-                    deadline = math.ceil(index * 1000 / fps)
-                    kasumi.animation.advance(deadline - elapsed)
-                    elapsed = deadline
+                    if index:
+                        kasumi.animation.advance_walk(step, direction)
                     kasumi.render()
-                    expected = QPixmap(str(root / name / f"{index:02}.png"))
+                    filename = f"{index:02}.png"
+                    if name == "west" and not (root / name).exists():
+                        east = QPixmap(str(root / "east" / filename))
+                        expected = east.transformed(QTransform().scale(-1, 1))
+                    else:
+                        expected = QPixmap(str(root / name / filename))
                     actual = kasumi.window.pixmap()
                     self.assertEqual(actual.toImage(), expected.toImage())
+            kasumi.animation.advance_walk(step, direction)
+            self.assertEqual(kasumi.animation.frame_index, 0)
             kasumi.click()

@@ -3,11 +3,13 @@ from contextlib import redirect_stderr
 from io import StringIO
 from unittest.mock import patch
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from kasumi.app import Kasumi
 from kasumi.config import load_config
+from kasumi.ui.laser import Laser
 from kasumi.ui.tray import PetTray
 
 
@@ -33,9 +35,52 @@ class TrayTests(unittest.TestCase):
         self.kasumi.start()
         self.assertFalse(self.app.quitOnLastWindowClosed())
         self.assertFalse(self.kasumi.tray.icon().pixmap(32, 32).isNull())
-        toggle, separator, exit_action = self.kasumi.tray.contextMenu().actions()
+        toggle, play, separator, exit_action = self.kasumi.tray.contextMenu().actions()
+        self.assertEqual(play.text(), "Играть")
         self.assertTrue(separator.isSeparator())
         return toggle, exit_action
+
+    def test_overlay_tracks_outside_pet_and_exits(self):
+        k = self.kasumi
+        k.laser = Laser(overlay=True)
+        k.laser.stop_requested.connect(k.toggle_play)
+        self.start_with_tray()
+        for escape in (True, False):
+            k.toggle_play()
+            self.app.processEvents()
+            point = QPoint(40 if escape else 60, 50)
+            QTest.mouseMove(k.laser, point)
+            self.app.processEvents()
+            target = k.laser.mapToGlobal(point)
+            self.assertFalse(k.window.geometry().contains(target))
+            self.assertEqual(k.laser.target(), target)
+            with patch.object(k.pet, "update", wraps=k.pet.update) as update:
+                k.tick()
+                self.assertEqual(update.call_args.args[1], target.toTuple())
+            if escape:
+                QTest.keyClick(k.laser, Qt.Key_Escape)
+            else:
+                QTest.mouseClick(k.laser, Qt.RightButton, pos=point)
+            self.assertFalse(k.pet.playing)
+            self.assertFalse(k.laser.isVisible())
+
+    def test_play_and_hide(self):
+        toggle, _ = self.start_with_tray()
+        play = self.kasumi.tray.contextMenu().actions()[1]
+        for _ in range(2):
+            play.trigger()
+            self.assertTrue(self.kasumi.pet.playing)
+            self.assertTrue(self.kasumi.laser.isVisible())
+            self.assertEqual(play.text(), "Закончить игру")
+            play.trigger()
+            self.assertFalse(self.kasumi.laser.isVisible())
+        play.trigger()
+        toggle.trigger()
+        self.assertFalse(self.kasumi.pet.playing)
+        self.assertFalse(self.kasumi.laser.isVisible())
+        self.assertFalse(play.isEnabled())
+        toggle.trigger()
+        self.assertTrue(play.isEnabled())
 
     def test_toggle_pauses_and_resumes_at_same_position(self):
         toggle, _ = self.start_with_tray()

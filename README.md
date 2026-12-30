@@ -62,8 +62,11 @@ transparent, frameless window stays above other windows by default.
 
 - She walks in eight directions, speeding up and slowing down as she goes.
   Her steps follow the distance she travels.
-- While sitting, she swishes her tail and blinks independently.
-- She sometimes washes her paws for two or three cycles, then sits again.
+- While sitting, she swishes her tail and blinks.
+- She sometimes washes her paws once, then sits again.
+- Select **Играть** to guide a red laser dot with your pointer. Kasumi walks
+  toward distant targets on her monitor and sometimes misses a pounce.
+  Moving the pointer during the jump won't change her landing spot.
 - When you pick her up, she hangs below the pointer and turns as you drag.
 
 ## Controls
@@ -73,11 +76,18 @@ The menu labels are in Russian.
 
 | Action | What happens |
 | --- | --- |
-| Left-click | Stop a walk, wake Kasumi, or return her to the start of her idle animation. |
+| Left-click | Interrupt a pounce, stop a walk, wake Kasumi, or return her to the start of her idle animation. |
 | Hold the left mouse button and drag | Pick her up. Release to let her sit. Drag her to another monitor to change where she walks. |
-| Скрыть Касуми | Hide Kasumi and pause updates. |
+| Играть / Закончить игру | Start or stop laser play. Outside play mode Kasumi ignores pointer movement. |
+| Скрыть Касуми | End play, hide Kasumi and pause updates. |
 | Показать Касуми | Resume at the same position. |
 | Выход | Quit the application. |
+
+On Linux under Wayland or XWayland, play mode opens a transparent layer over
+the available desktop area of Kasumi's monitor. It captures mouse input, so
+clicks do not reach the windows underneath. Right-click the layer, press Esc
+while it has focus, or choose **Закончить игру** in the tray to resume normal
+desktop input. Native Wayland may still limit window positioning.
 
 On Linux desktops without a system tray, keep the terminal open and press
 `Ctrl+C` after the window appears. An interrupt during startup can be missed.
@@ -94,33 +104,45 @@ Restart Kasumi to apply changes. Back up your settings before replacing a build.
 | --- | --- |
 | `window` | 156 × 156 logical pixels. Set `always_on_top` to `false` to disable the topmost flag. |
 | `movement` | 55 logical pixels/s, 33 ms between position updates, 0.65 s to reach full speed. |
-| `animation` | 13 FPS walking at full speed, 3 FPS sitting, 2 FPS sleeping, 6 FPS grooming and dragging. |
+| `animation` | 5 FPS sitting, 2 FPS sleeping, 7 FPS grooming, 6 FPS dragging and hunting. |
+| `hunting` | During play, Kasumi jumps at targets 80–1350 logical pixels away (`min_distance` to `radius`). `probability` controls each attempt. After landing she waits `cooldown_seconds` before jumping again. |
 | `behavior` | After 3–10 s of sitting, Kasumi has a 25% chance of grooming, a 20% chance of sleeping for 45–120 s, and a 55% chance of walking. |
 | `assets` | `sprites_path` is relative to the configuration file. Keep the required `icon_path` setting. The tray currently uses the first idle frame. |
 
-For a faster blink, lower `blink_duration_ms` from 90. The interval between
-blinks is controlled separately by `blink_min_seconds` and `blink_max_seconds`
-(2–5 seconds). Keep the sum of `sleep_probability` and `grooming_probability`
+The laser is active immediately. Kasumi waits 1.5 seconds before approaching
+or jumping at it. Set `hunting.start_delay_seconds` to a positive number
+to adjust this pause. Ending play cancels it immediately.
+
+Blinking is part of the idle animation. Set `hunting.probability` to 0 to disable pouncing.
+Keep the sum of `sleep_probability` and `grooming_probability`
 at or below 1.
+
+Walking follows distance traveled. The stride settings use a reference width
+of 128 logical pixels. South and sideways strides are 40 pixels, north and
+diagonal strides are 42. At 156 px and 55 px/s this gives about 8.6–9 FPS.
+All eight directions use frames 00–07. All strides scale with window width. While moving, Kasumi advances to the next pose
+after at most 120 ms of scheduled frame time, even during braking.
 
 ### Replace the sprites
 
 Under `assets/sprites/`, use transparent PNGs of the same dimensions, numbered
-from `00.png` without gaps. The included frames are 128 × 128 and scale to
+from `00.png` without gaps. The included frames are 156 × 156 and scale to
 the configured window size.
 
 | Directory | Frames | Purpose |
 | --- | ---: | --- |
-| `idle/` | 8 | Sitting and tail movement |
-| `idle_blink/` | 8 | Closed-eye copies matching each idle pose |
+| `idle/` | 8 | Sitting, blinking and tail movement |
 | `walk_directions/<direction>/` | 8 each | Walking in each direction |
-| `sleep/` | 3 | Breathing during sleep |
-| `grooming/` | 12 | Washing a paw |
+| `sleep/` | 6 | Breathing during sleep |
+| `grooming/` | 10 | Washing a paw |
 | `dragging/` | 6 | Hanging from the pointer |
+| `hunting/` | 12 | Right-facing pounce, mirrored for the left |
 
-Keep the idle and blink sequences equal in length. All eight walking sequences
-must also have equal lengths. Their folder names are `east`, `southeast`,
+Hunting lasts one cycle. The jump spans the middle third of the frames.
+All eight walking sequences must have equal lengths. Their folder names are `east`, `southeast`,
 `south`, `southwest`, `west`, `northwest`, `north`, and `northeast`.
+The `west/` folder is optional. If absent, Kasumi mirrors the `east/` frames
+in memory at startup. If present, its PNGs take priority.
 
 ## Platform support
 
@@ -196,12 +218,11 @@ ditto -c -k --sequesterRsrc --keepParent dist/Kasumi.app Kasumi-macos-arm64.zip
 | `kasumi/app.py` | Qt signals, timing, rendering, and shutdown |
 | `kasumi/config.py` | TOML parsing and validation |
 | `kasumi/core/` | State transitions, movement, and screen boundaries |
-| `kasumi/animation/` | Sprite caching, frame selection, and blink timing |
+| `kasumi/animation/` | Sprite caching, frame selection, and animation timing |
 | `kasumi/ui/` | Desktop window, mouse events, and tray menu |
 | `tests/` | Automated behavior, animation, configuration, and UI tests |
 
 ## Roadmap
 
 The next compatibility checks cover mixed-DPI displays, standalone X11,
-and Windows. Future interaction ideas include watching the pointer
-and occasionally chasing it.
+and Windows.

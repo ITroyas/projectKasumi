@@ -81,8 +81,8 @@ class PetWindowTests(unittest.TestCase):
     def test_drag_anchors_withers_without_click(self):
         cursor = self.window.pos() + self.center + QPoint(30, 20)
         anchor = QPoint(
-            round(self.window.width() * 58 / 128),
-            round(self.window.height() * 20 / 128),
+            round(self.window.width() * 55 / 128),
+            round(self.window.height() * 24 / 128),
         )
         QTest.mousePress(self.window, Qt.LeftButton, pos=self.center)
         QTest.mouseMove(self.window, self.center + QPoint(30, 20))
@@ -107,7 +107,7 @@ class PetWindowTests(unittest.TestCase):
         QTest.mouseMove(window, self.center - QPoint(30, 0))
         self.assertIs(kasumi.pet.state, PetState.DRAGGING)
         anchor = QPoint(
-            round(window.width() * 70 / 128), round(window.height() * 20 / 128)
+            round(window.width() * 73 / 128), round(window.height() * 24 / 128)
         )
         self.assertEqual(window.pos() + anchor, cursor)
         self.assertTrue(kasumi.timer.isActive())
@@ -155,7 +155,7 @@ class PetWindowTests(unittest.TestCase):
             self.assertEqual(kasumi.animation.frame_index, 2)
             expected = kasumi.sprites.frame(PetState.DRAGGING, 2, left)
             self.assertEqual(window.pixmap().toImage(), expected.toImage())
-            anchor_x = round(window.width() * (70 if left else 58) / 128)
+            anchor_x = round(window.width() * (73 if left else 55) / 128)
             self.assertEqual(window.x() + anchor_x, point.x())
         QTest.mouseRelease(window, Qt.LeftButton, pos=window.mapFromGlobal(point))
         self.assertIs(kasumi.pet.state, PetState.IDLE)
