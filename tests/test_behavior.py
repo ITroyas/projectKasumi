@@ -217,13 +217,17 @@ class BehaviorTests(unittest.TestCase):
         self.pet.bounds = Bounds(0, 0, 2000, 900)
         self.pet.set_playing(True)
         delay = self.config.hunting.start_delay_seconds
-        self.pet.update(delay / 2, (1479, 128))
+        x, y = self.pet.position
+        edge = x + self.config.window.width / 2 + self.config.hunting.radius
+        center_y = y + self.config.window.height / 2
+        outside = (edge + 1, center_y)
+        self.pet.update(delay / 2, outside)
         self.assertIs(self.pet.state, PetState.IDLE)
         self.assertEqual(self.pet.position, (50, 50))
-        self.pet.update(delay / 2 + 0.4, (1479, 128))
+        self.pet.update(delay / 2 + 0.4, outside)
         self.assertIs(self.pet.state, PetState.WALK)
         self.assertGreater(self.pet.position[0], 50)
-        self.pet.update(0.1, (1478, 128))
+        self.pet.update(0.1, (edge, center_y))
         self.assertIs(self.pet.state, PetState.HUNTING)
         self.pet.set_playing(False)
         self.assertIs(self.pet.state, PetState.IDLE)

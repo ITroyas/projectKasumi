@@ -36,7 +36,7 @@ class TrayTests(unittest.TestCase):
         self.assertFalse(self.app.quitOnLastWindowClosed())
         self.assertFalse(self.kasumi.tray.icon().pixmap(32, 32).isNull())
         toggle, play, separator, exit_action = self.kasumi.tray.contextMenu().actions()
-        self.assertEqual(play.text(), "Играть")
+        self.assertEqual(play.text(), "Играть (лазерка)")
         self.assertTrue(separator.isSeparator())
         return toggle, exit_action
 
@@ -73,6 +73,7 @@ class TrayTests(unittest.TestCase):
             self.assertTrue(self.kasumi.laser.isVisible())
             self.assertEqual(play.text(), "Закончить игру")
             play.trigger()
+            self.assertEqual(play.text(), "Играть (лазерка)")
             self.assertFalse(self.kasumi.laser.isVisible())
         play.trigger()
         toggle.trigger()

@@ -17,7 +17,7 @@ for a nap. Drag her by the scruff to settle her on another monitor.
 - **A new look for Kasumi.** Redesigned sprites give her a fresh look from
   the tips of her ears to her white paws. The new animations cover walking
   in eight directions, grooming, napping, and being picked up.
-- **Laser play.** Choose **Играть** (Play) from the tray or menu bar and
+- **Laser play.** Choose **Играть (лазерка)** (Play) from the tray or menu bar and
   move the red dot across the desktop. Kasumi watches for a moment, then
   approaches or pounces. Try moving the dot as she jumps to dodge her paws.
 - **Steps that follow her pace.** Walking frames advance with the distance
@@ -90,7 +90,7 @@ The menu labels are in Russian.
 | --- | --- |
 | Left-click | Interrupt a pounce, stop a walk, wake Kasumi, or return her to the start of her idle animation. |
 | Hold the left mouse button and drag | Move Kasumi to a new spot or another monitor. On release, she resumes her nap if she was asleep. Otherwise, she sits down. |
-| Играть / Закончить игру | Start or stop laser play. Outside play mode Kasumi ignores pointer movement. |
+| Играть (лазерка) / Закончить игру | Start or stop laser play. Outside play mode Kasumi ignores pointer movement. |
 | Скрыть Касуми | End play, hide Kasumi and pause updates. |
 | Показать Касуми | Resume at the same position. |
 | Выход | Quit the application. |
