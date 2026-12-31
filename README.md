@@ -1,4 +1,4 @@
-# Project Kasumi
+# Project Kasumi v0.2.0
 
 ![Kasumi sitting beneath a flowering tree on a desktop with a sunset cityscape](docs/images/preview.png)
 
@@ -11,6 +11,19 @@
 I built Kasumi so a little version of my cat could keep me company while I work.
 She wanders across the desktop, washes her paws, and occasionally curls up
 for a nap. Drag her by the scruff to settle her on another monitor.
+
+## What's new in v0.2.0
+
+- **A new look for Kasumi.** Redesigned sprites give her a fresh look from
+  the tips of her ears to her white paws. The new animations cover walking
+  in eight directions, grooming, napping, and being picked up.
+- **Laser play.** Choose **Играть** (Play) from the tray or menu bar and
+  move the red dot across the desktop. Kasumi watches for a moment, then
+  approaches or pounces. Try moving the dot as she jumps to dodge her paws.
+- **Steps that follow her pace.** Walking frames advance with the distance
+  Kasumi travels. You can tune her stride by direction in `config.toml`.
+- **Uninterrupted naps.** Pick up a sleeping Kasumi and put her down
+  somewhere else. She'll finish the rest of her nap there.
 
 ## Download
 
@@ -30,7 +43,7 @@ Both downloads include Python and PySide6.
 1. Double-click `Kasumi-macos-arm64.zip` in Finder to extract it.
 2. Drag `Kasumi.app` into **Applications** and open it.
 3. Look for the cat icon in the menu bar near the clock. Use it to hide,
-   show, or quit Kasumi. The app runs without a Dock icon.
+   show, play with, or quit Kasumi. The app runs without a Dock icon.
 
 **First launch on macOS.** The current build lacks Apple Developer ID signing
 and notarization. If macOS says it cannot verify the developer, confirm that
@@ -63,10 +76,9 @@ transparent, frameless window stays above other windows by default.
 - She walks in eight directions, speeding up and slowing down as she goes.
   Her steps follow the distance she travels.
 - While sitting, she swishes her tail and blinks.
-- She sometimes washes her paws once, then sits again.
-- Select **Играть** to guide a red laser dot with your pointer. Kasumi walks
-  toward distant targets on her monitor and sometimes misses a pounce.
-  Moving the pointer during the jump won't change her landing spot.
+- She sometimes pauses to wash her paws.
+- During laser play, she aims for the dot's position when she starts a
+  pounce. Even if you hold it still, she sometimes misses.
 - When you pick her up, she hangs below the pointer and turns as you drag.
 
 ## Controls
@@ -77,7 +89,7 @@ The menu labels are in Russian.
 | Action | What happens |
 | --- | --- |
 | Left-click | Interrupt a pounce, stop a walk, wake Kasumi, or return her to the start of her idle animation. |
-| Hold the left mouse button and drag | Pick her up. Release to let her sit. Drag her to another monitor to change where she walks. |
+| Hold the left mouse button and drag | Move Kasumi to a new spot or another monitor. On release, she resumes her nap if she was asleep. Otherwise, she sits down. |
 | Играть / Закончить игру | Start or stop laser play. Outside play mode Kasumi ignores pointer movement. |
 | Скрыть Касуми | End play, hide Kasumi and pause updates. |
 | Показать Касуми | Resume at the same position. |
@@ -103,9 +115,9 @@ Restart Kasumi to apply changes. Back up your settings before replacing a build.
 | Section | Current settings |
 | --- | --- |
 | `window` | 156 × 156 logical pixels. Set `always_on_top` to `false` to disable the topmost flag. |
-| `movement` | 55 logical pixels/s, 33 ms between position updates, 0.65 s to reach full speed. |
+| `movement` | 60 logical pixels/s, 33 ms between position updates, 0.65 s to reach full speed. |
 | `animation` | 5 FPS sitting, 2 FPS sleeping, 7 FPS grooming, 6 FPS dragging and hunting. |
-| `hunting` | During play, Kasumi jumps at targets 80–1350 logical pixels away (`min_distance` to `radius`). `probability` controls each attempt. After landing she waits `cooldown_seconds` before jumping again. |
+| `hunting` | During play, Kasumi pounces from 150–1000 logical pixels away (`min_distance` to `radius`). She walks toward more distant targets. After landing she waits 5 seconds (`cooldown_seconds`) before jumping again. |
 | `behavior` | After 3–10 s of sitting, Kasumi has a 25% chance of grooming, a 20% chance of sleeping for 45–120 s, and a 55% chance of walking. |
 | `assets` | `sprites_path` is relative to the configuration file. Keep the required `icon_path` setting. The tray currently uses the first idle frame. |
 
@@ -119,7 +131,7 @@ at or below 1.
 
 Walking follows distance traveled. The stride settings use a reference width
 of 128 logical pixels. South and sideways strides are 40 pixels, north and
-diagonal strides are 42. At 156 px and 55 px/s this gives about 8.6–9 FPS.
+diagonal strides are 42. At 156 px and 60 px/s this gives about 9.4–9.8 FPS.
 All eight directions use frames 00–07. All strides scale with window width. While moving, Kasumi advances to the next pose
 after at most 120 ms of scheduled frame time, even during braking.
 
@@ -219,7 +231,7 @@ ditto -c -k --sequesterRsrc --keepParent dist/Kasumi.app Kasumi-macos-arm64.zip
 | `kasumi/config.py` | TOML parsing and validation |
 | `kasumi/core/` | State transitions, movement, and screen boundaries |
 | `kasumi/animation/` | Sprite caching, frame selection, and animation timing |
-| `kasumi/ui/` | Desktop window, mouse events, and tray menu |
+| `kasumi/ui/` | Desktop window, laser pointer, mouse events, and tray menu |
 | `tests/` | Automated behavior, animation, configuration, and UI tests |
 
 ## Roadmap
